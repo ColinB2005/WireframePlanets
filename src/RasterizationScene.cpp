@@ -7,6 +7,7 @@
 #include "Mesh.h"
 
 void Homework4();
+void Homework5();
 void Example1();
 void Example2();
 void Example3();
@@ -25,9 +26,10 @@ void RasterizationScene::OnUpdate(float dt)
 {
 	ClearColor(&gImageCPU, BLACK);
 	//Homework4();
+	Homework5();
 	//Example1();
 	//Example2();
-	Example3();
+	//Example3();
 	//DrawEllipse(&gImageCPU, 255, 255, 25, 10, RED);
 }
 
@@ -55,26 +57,123 @@ void Homework4()
 	mouse = Clamp(mouse, min, max);
 	DrawCircle(img, mouse.x, mouse.y, r, GRAY);
 	DrawLine(img, 255, 255, mouse.x, mouse.y, YELLOW);
-
-	// Homework:
-	// Draw a border around your screen using DrawRectLines
-	// Draw 2 horizontal lines
-	// Draw 2 vertical lines
-	// Draw a rectangle in the centre of your screen and outline it
-	// Draw a circle at your mouse cursor and outline it
-	// Draw a line connecting the above two shapes
 }
+
+void Homework5()
+{
+	float tt = TotalTime();
+	Mesh mesh = gMeshSphere;
+	size_t fc = mesh.indices.size() / 3;
+
+	// Sun
+	Matrix sunScale = Scale(0.15f, 0.15f, 0.15f);
+	Matrix sunRotation = RotateY(30.0f * DEG2RAD * tt);
+	Matrix sunTransform = sunScale * sunRotation;
+
+	std::vector<Vector3> sun;
+	sun.resize(mesh.indices.size());
+	for (size_t i = 0; i < mesh.indices.size(); i++)
+	{
+		sun[i] = sunTransform * mesh.positions[mesh.indices[i]];
+	}
+	for (size_t face = 0; face < fc; face++)
+	{
+		DrawFaceWireframes(&gImageCPU, sun.data(), face, YELLOW);
+	}
+
+	// Planet Struct
+	struct Planet {
+		float distance;
+		float orbitalSpeed;
+		float rotationSpeed;
+		float scale;
+		Color color;
+	};
+
+	// Planets
+	Planet planets[9] = {
+		{0.20f,  50.0f,  50.0f,  0.030f, GRAY}, // Mercury
+		{0.25f,  40.0f,  40.0f,  0.0375f, MAGENTA}, // Venus
+		{0.30f,  30.0f,  80.0f,  0.0375f, BLUE}, // Earth
+		{0.35f,  25.0f,  75.0f,  0.033f, RED}, // Mars
+		{0.45f,  20.0f,  120.0f, 0.12f, GREEN}, // Jupiter
+		{0.50f,  15.0f,  100.0f, 0.0975f, YELLOW}, // Saturn
+		{0.55f,  12.0f,  90.0f,  0.0525f, CYAN}, // Uranus
+		{0.65f,  10.0f,  85.0f,  0.0495f, BLUE}, // Neptune
+		{0.75f,  8.0f,   60.0f,  0.0225f, WHITE} // Pluto
+	};
+	for (int p = 0; p < 9; p++)
+	{
+		Matrix sP = Scale(planets[p].scale, planets[p].scale, planets[p].scale);
+		Matrix sR = RotateY(planets[p].rotationSpeed * DEG2RAD * tt);
+		Matrix t = Translate(planets[p].distance, 0.0f, 0.0f);
+		Matrix o = RotateZ(planets[p].orbitalSpeed * DEG2RAD * tt);
+		Matrix planetMatrix = sP * sR * t * o;
+
+		std::vector<Vector3> planet;
+		planet.resize(mesh.indices.size());
+		for (size_t i = 0; i < mesh.indices.size(); i++)
+		{
+			planet[i] = planetMatrix * mesh.positions[mesh.indices[i]];
+		}
+		for (size_t face = 0; face < fc; face++)
+		{
+			DrawFaceWireframes(&gImageCPU, planet.data(), face, planets[p].color);
+		}
+	}
+}
+
+
 
 void Example1()
 {
-	Vector3 triangle[]
-	{
-		{ 0.5f, -0.5f, 0.0f },
-		{ 0.0f,  0.5f, 0.0f },
-		{-0.5f, -0.5f, 0.0f }
-	};
+	// Homework 5 requires animation so I recommend you try it now for practice!
+	// Challenge: rotate the mesh continuously about the Y-axis at 100 degrees per second
+	// You can use the TotalTime() function to get the time in seconds since the program started
+	// You can use the RotateY() function to generate a matrix that rotates about the Y-axis in radians
+	// You can use the DEG2RAD macro to convert from degrees (human-friendly) to radians (computer-friendly)
+	// Here is an example of using a matrix to translate instead of rotate:
 
-	DrawFaceWireframes(&gImageCPU, triangle, 0);
+	//Vector2 mouse = GetMousePosition();
+	//mouse.x = Remap(mouse.x, 0.0f, SCREEN_WIDTH, 0.0f, CPU_IMAGE_SIZE);
+	//mouse.y = Remap(mouse.y, SCREEN_HEIGHT, 0.0f, 0.0f, CPU_IMAGE_SIZE);
+	//mouse.x = Remap(mouse.x, 0.0f, CPU_IMAGE_SIZE, -1.0f, 1.0f);
+	//mouse.y = Remap(mouse.y, 0.0f, CPU_IMAGE_SIZE, -1.0f, 1.0f);
+	//printf("%f %f\n", mouse.x, mouse.y);
+
+	float tt = TotalTime();
+	Matrix s = MatrixIdentity();
+	Matrix r = RotateZ(200.0f * DEG2RAD * tt);
+	Matrix t = Translate(0.0f, 0.0f, 0.0f);
+	Matrix m1 = s * r * t;
+	// Generally, transformation order is scale * rotate * translate
+	// If you want one object to "orbit" another, you should do translate * rotate
+
+	// "Satelite" --> use similar code to move one planet relative to another for Homework 5
+	Matrix m2 = RotateY(250.0f * DEG2RAD * tt) * Translate(0.5f, 0.0f, 0.0f) * RotateZ(-50.0f * DEG2RAD * tt) * m1;
+
+	std::vector<Vector3> triangle;
+	triangle.resize(3);
+	//triangle[0] = { 0.5f, -0.5f, 0.0f };
+	//triangle[1] = { 0.0f,  0.5f, 0.0f };
+	//triangle[2] = { -0.5f, -0.5f, 0.0f };
+	triangle[0] = { 0.1f, -0.1f, 0.0f };
+	triangle[1] = { 0.0f,  0.1f, 0.0f };
+	triangle[2] = { -0.1f, -0.1f, 0.0f };
+	// Note: Apply any scaling to all vertices prior to applying other matrix transformations because scalings distort space.
+	// Leave scale as an identity matrix / don't use it at all unless you have a deep understanding of matrix transformations!
+
+	std::vector<Vector3> copy1_vertices, copy2_vertices;
+	copy1_vertices.resize(3);
+	copy2_vertices.resize(3);
+	for (int i = 0; i < triangle.size(); i++)
+	{
+		copy1_vertices[i] = m1 * triangle[i];
+		copy2_vertices[i] = m2 * triangle[i];
+	}
+
+	DrawFaceWireframes(&gImageCPU, copy1_vertices.data(), 0, RED);
+	DrawFaceWireframes(&gImageCPU, copy2_vertices.data(), 0, RED);
 }
 
 void Example2()
